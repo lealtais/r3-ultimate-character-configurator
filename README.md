@@ -41,10 +41,11 @@ The goal of this project is to build an interactive browser-based 3D character c
 
 ### Backend and Asset Storage
 
-- **PocketBase:** Lightweight, self-hosted open-source backend (single binary with embedded SQLite database, real-time API, admin dashboard, and file storage) used to manage:
-  - `CustomizationGroups`: Asset categories (Hair, Top, Bottom, Shoes, Accessories, etc.), camera placement presets, and removable flags.
-  - `CustomizationAssets`: Individual `.glb` 3D assets, thumbnails, group relations, and locked/conflicting group rules.
-  - `CustomizationPalettes`: Color palettes linked to specific asset groups.
+- **PocketBase (Dockerized on Render):** Lightweight, open-source backend (single binary with embedded SQLite database, real-time API, admin dashboard, and file storage) packaged in `pocketbase/Dockerfile` and hosted on Render. It manages four collections with public read access (`List/Search` and `View` unlocked) and admin-only writes:
+  - `CustomizationGroups`: Asset categories (`name`, `position`, `starting_asset`, `color_palette`, `camera_placement`, `removable`) covering 13 slots (`Head`, `Hair`, `Face`, `Eyes`, `Eyebrows`, `Nose`, `Facial Hair`, `Glasses`, `Hat`, `Top`, `Bottom`, `Shoes`, `Accessories`).
+  - `CustomizationAssets`: Individual `.glb` 3D assets (`name`, `thumbnail`, `url`, `group`, `locked_groups`) with single-group ownership and multi-group conflict/locking rules.
+  - `CustomizationPalettes`: Configurable hex color palettes (`name`, `colors` JSON array) linked to specific asset groups.
+  - `CameraPlacements`: Camera framing presets (`name`, `position` JSON array, `target` JSON array) per category.
 
 ### 3D Asset Pipeline
 
@@ -92,16 +93,14 @@ Follow these phases as you build the project alongside the course:
    npm run dev
    ```
 
-### Phase 2: PocketBase Backend Setup
+### Phase 2: PocketBase Backend Setup (Docker + Render)
 
-1. Place the PocketBase binary in a dedicated local folder (or outside the frontend source directory) and start the server:
-   ```bash
-   ./pocketbase serve
-   ```
-2. Open the PocketBase Admin UI (default: `http://127.0.0.1:8090/_/`).
-3. Create the database collections (`CustomizationGroups`, `CustomizationAssets`, `CustomizationPalettes`) and configure public read permissions for the API.
-4. Upload the base modular `.glb` assets and thumbnail images.
-5. Store the PocketBase server URL in a `.env` file (for example, `VITE_POCKETBASE_URL=http://127.0.0.1:8090`).
+1. Deploy the PocketBase Docker service defined in `pocketbase/Dockerfile` on Render (Web Service, Root Directory: `pocketbase`, Runtime: `Docker`).
+2. Complete the initial superuser setup using the installer URL from the Render deployment logs and open the Admin UI (`https://<your-service>.onrender.com/_/`).
+3. Create the four database collections (`CustomizationPalettes`, `CameraPlacements`, `CustomizationGroups`, `CustomizationAssets`) with `snake_case` relation fields (`starting_asset`, `color_palette`, `camera_placement`, `locked_groups`) and unlock `List/Search` and `View` in API Rules for public frontend reads.
+4. Populate `CustomizationGroups` with the 13 ordered avatar categories and upload modular `.glb` assets and thumbnails to `CustomizationAssets`.
+5. Copy `.env.example` to `.env` and set `VITE_POCKETBASE_URL` to your deployed Render PocketBase URL.
+6. Note for Render Free tier: the container filesystem is ephemeral across restarts/redeploys, so export backups via **Settings -> Backups** in PocketBase (or attach a persistent disk / S3-compatible storage such as Cloudflare R2 for production).
 
 ### Phase 3: State Management with Zustand
 
@@ -142,14 +141,16 @@ Follow these phases as you build the project alongside the course:
 
 1. Model and weight-paint additional modular items in Blender against the base armature, then export as `.glb`.
 2. Optimize `.glb` files for the web and upload them to PocketBase.
-3. Build the production frontend bundle (`npm run build`) and deploy both the frontend (e.g., Vercel or Netlify) and PocketBase instance (e.g., PocketHost, Fly.io, or a VPS).
+3. Build the production frontend bundle (`npm run build`) and deploy the frontend on Vercel (configuring `VITE_POCKETBASE_URL` in Vercel environment variables) connected to the PocketBase instance hosted on Render.
 
 ---
 
 ## Planned Project Structure
 
 ```text
-3d-avatar-builder/
+r3-ultimate-character-configurator/
+├── pocketbase/
+│   └── Dockerfile          # Containerized PocketBase server for Render deployment
 ├── public/
 │   └── models/             # Local base armature, animations, or fallback assets
 ├── src/
