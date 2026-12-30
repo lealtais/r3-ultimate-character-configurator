@@ -1,16 +1,16 @@
 import { OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
+import { UI } from "./components/UI";
 
 function App() {
   return (
     <>
-      <h1>R3 Ultimate Character Configurator</h1>
-
+      <UI />
       <Canvas
-        camera={{ position: [3,3,3],
-
+        camera={{
+          position: [3, 3, 3],
         }}
-        >
+      >
 
         <color attach="background" args={["#333333"]} />
       <OrbitControls />
